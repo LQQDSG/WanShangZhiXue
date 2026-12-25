@@ -24,6 +24,7 @@ import android.os.HandlerThread;
 import android.util.Size;
 import android.view.Surface;
 import android.view.TextureView;
+import android.view.View;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -41,29 +42,34 @@ import com.wanshang.zhixue.util.ImageUtils;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 /**
- * Watch camera viewfinder supporting:
+ * Watch camera viewfinder supporting multi-photo capture for long exam/English passages:
  * - Primary: Camera2 API with continuous auto-focus
  * - Automatic Fallback: Legacy Camera1 API for low-end watch chipsets
- * - Gallery image picker
+ * - Supports capturing multiple photos sequentially before sending to DeepSeek
  * - Strict camera release on onPause/onDestroy to save watch battery
  */
 public class CameraActivity extends AppCompatActivity {
 
     public static final String EXTRA_RETURN_ONLY = "return_only";
+    public static final String EXTRA_COLLECTED_PATHS = "collected_paths";
     private static final int REQ_CAMERA_PERM = 101;
     private static final int REQ_GALLERY_PERM = 102;
     private static final int REQ_PICK_GALLERY = 103;
     private static final int REQ_EDIT_IMAGE = 104;
+    private static final int MAX_PHOTOS_PER_QUESTION = 6;
 
     private TextureView texturePreview;
     private TextView tvCameraHint;
+    private TextView btnCamFinishMulti;
     private AppPreferences prefs;
     private boolean returnOnly = false;
     private boolean isCapturing = false;
+    private final ArrayList<String> collectedPaths = new ArrayList<>();
 
     // Camera2 fields
     private boolean useLegacyCamera1 = false;
@@ -86,20 +92,55 @@ public class CameraActivity extends AppCompatActivity {
 
         prefs = new AppPreferences(this);
         returnOnly = getIntent().getBooleanExtra(EXTRA_RETURN_ONLY, false);
+        ArrayList<String> incoming = getIntent().getStringArrayListExtra(EXTRA_COLLECTED_PATHS);
+        if (incoming != null) {
+            collectedPaths.addAll(incoming);
+        }
 
         texturePreview = findViewById(R.id.texturePreview);
         tvCameraHint = findViewById(R.id.tvCameraHint);
+        btnCamFinishMulti = findViewById(R.id.btnCamFinishMulti);
         ImageButton btnShutter = findViewById(R.id.btnShutter);
 
         findViewById(R.id.btnCamBack).setOnClickListener(v -> finish());
         findViewById(R.id.btnPickGallery).setOnClickListener(v -> requestGalleryPick());
         findViewById(R.id.btnFocus).setOnClickListener(v -> triggerAutoFocus());
         btnShutter.setOnClickListener(v -> takePicture());
+        btnCamFinishMulti.setOnClickListener(v -> finishWithCollectedPhotos());
 
+        updateMultiPhotoHeader();
         texturePreview.setSurfaceTextureListener(surfaceTextureListener);
 
         if (!prefs.hasUploadConsent()) {
             showPrivacyDialog();
+        }
+    }
+
+    private void updateMultiPhotoHeader() {
+        if (collectedPaths.isEmpty()) {
+            tvCameraHint.setText(useLegacyCamera1 ? "兼容模式 · 对准题目拍照" : "对准题目点击拍照");
+            btnCamFinishMulti.setVisibility(View.GONE);
+        } else {
+            tvCameraHint.setText("已拍 " + collectedPaths.size() + " 张 · 续拍下一段");
+            btnCamFinishMulti.setText(returnOnly
+                    ? "完成(" + collectedPaths.size() + ")"
+                    : "解答(" + collectedPaths.size() + ")");
+            btnCamFinishMulti.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void finishWithCollectedPhotos() {
+        if (collectedPaths.isEmpty()) return;
+        if (returnOnly) {
+            Intent res = new Intent();
+            res.putStringArrayListExtra(ImageEditActivity.RESULT_PROCESSED_PATHS, collectedPaths);
+            setResult(RESULT_OK, res);
+            finish();
+        } else {
+            Intent chat = new Intent(this, ChatActivity.class);
+            chat.putStringArrayListExtra(ChatActivity.EXTRA_INITIAL_IMAGES, collectedPaths);
+            startActivity(chat);
+            finish();
         }
     }
 
@@ -116,6 +157,7 @@ public class CameraActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        updateMultiPhotoHeader();
         startBackgroundThread();
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -190,7 +232,6 @@ public class CameraActivity extends AppCompatActivity {
                 Toast.makeText(this, "未检测到可用摄像头，可点击相册选图", Toast.LENGTH_SHORT).show();
                 return;
             }
-            // Prefer back camera, fallback to first available (many watches have 1 side/front cam)
             selectedCameraId = ids[0];
             for (String id : ids) {
                 CameraCharacteristics cc = manager.getCameraCharacteristics(id);
@@ -239,7 +280,6 @@ public class CameraActivity extends AppCompatActivity {
         Size[] sizes = map.getOutputSizes(ImageFormat.JPEG);
         if (sizes == null || sizes.length == 0) return new Size(1280, 960);
         Size best = sizes[0];
-        // Pick a balanced resolution around 1600-2048px (5MP watch camera sweet spot)
         for (Size s : sizes) {
             int maxDim = Math.max(s.getWidth(), s.getHeight());
             int bestMax = Math.max(best.getWidth(), best.getHeight());
@@ -339,7 +379,7 @@ public class CameraActivity extends AppCompatActivity {
                 legacyCamera.setPreviewTexture(st);
                 legacyCamera.startPreview();
             }
-            runOnUiThread(() -> tvCameraHint.setText("兼容模式 · 对准题目拍照"));
+            runOnUiThread(this::updateMultiPhotoHeader);
         } catch (Exception e) {
             runOnUiThread(() -> Toast.makeText(this, "摄像头启动失败，可改用相册选图", Toast.LENGTH_SHORT).show());
         }
@@ -371,6 +411,10 @@ public class CameraActivity extends AppCompatActivity {
 
     @SuppressWarnings("deprecation")
     private void takePicture() {
+        if (collectedPaths.size() >= MAX_PHOTOS_PER_QUESTION) {
+            Toast.makeText(this, "单题最多支持 " + MAX_PHOTOS_PER_QUESTION + " 张，请点击右上角解答", Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (isCapturing) return;
         isCapturing = true;
 
@@ -427,10 +471,15 @@ public class CameraActivity extends AppCompatActivity {
         Intent intent = new Intent(this, ImageEditActivity.class);
         intent.putExtra(ImageEditActivity.EXTRA_IMAGE_PATH, path);
         intent.putExtra(ImageEditActivity.EXTRA_RETURN_ONLY, returnOnly);
+        intent.putExtra(ImageEditActivity.EXTRA_EXISTING_COUNT, collectedPaths.size());
         startActivityForResult(intent, REQ_EDIT_IMAGE);
     }
 
     private void requestGalleryPick() {
+        if (collectedPaths.size() >= MAX_PHOTOS_PER_QUESTION) {
+            Toast.makeText(this, "单题最多支持 " + MAX_PHOTOS_PER_QUESTION + " 张", Toast.LENGTH_SHORT).show();
+            return;
+        }
         String perm = (Build.VERSION.SDK_INT >= 33)
                 ? Manifest.permission.READ_MEDIA_IMAGES
                 : Manifest.permission.READ_EXTERNAL_STORAGE;
@@ -461,11 +510,16 @@ public class CameraActivity extends AppCompatActivity {
                 }
             }
         } else if (requestCode == REQ_EDIT_IMAGE && resultCode == RESULT_OK && data != null) {
-            if (returnOnly) {
-                setResult(RESULT_OK, data);
-                finish();
+            String processed = data.getStringExtra(ImageEditActivity.RESULT_PROCESSED_PATH);
+            boolean addMore = data.getBooleanExtra(ImageEditActivity.RESULT_ADD_MORE, false);
+            if (processed != null && new File(processed).exists()) {
+                collectedPaths.add(processed);
+            }
+            if (addMore) {
+                updateMultiPhotoHeader();
+                Toast.makeText(this, "已保存第 " + collectedPaths.size() + " 张，请继续拍摄", Toast.LENGTH_SHORT).show();
             } else {
-                finish();
+                finishWithCollectedPhotos();
             }
         }
     }

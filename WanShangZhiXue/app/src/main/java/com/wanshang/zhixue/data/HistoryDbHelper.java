@@ -169,8 +169,8 @@ public class HistoryDbHelper extends SQLiteOpenHelper {
         // Delete saved thumbnails associated with this conversation
         List<ChatMessage> msgs = getMessages(convId);
         for (ChatMessage m : msgs) {
-            if (m.imagePath != null && !m.imagePath.isEmpty()) {
-                File f = new File(m.imagePath);
+            for (String path : m.getExistingImagePaths()) {
+                File f = new File(path);
                 if (f.exists()) {
                     //noinspection ResultOfMethodCallIgnored
                     f.delete();

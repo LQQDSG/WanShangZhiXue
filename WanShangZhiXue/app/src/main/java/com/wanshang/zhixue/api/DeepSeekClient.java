@@ -194,9 +194,10 @@ public class DeepSeekClient {
             msgObj.put("role", m.role);
 
             boolean isLatestUser = (i == history.size() - 1) && ChatMessage.ROLE_USER.equals(m.role);
-            boolean hasImg = ChatMessage.ROLE_USER.equals(m.role)
-                    && m.imagePath != null && !m.imagePath.isEmpty()
-                    && new File(m.imagePath).exists();
+            List<String> imgPaths = ChatMessage.ROLE_USER.equals(m.role)
+                    ? m.getExistingImagePaths()
+                    : java.util.Collections.emptyList();
+            boolean hasImg = !imgPaths.isEmpty();
 
             if (isLatestUser && ocrExtractedOverride != null && !ocrExtractedOverride.isEmpty()) {
                 // OCR fallback mode: pass recognized text directly instead of image_url
@@ -205,26 +206,34 @@ public class DeepSeekClient {
                         : m.content + "\n\n【图片 OCR 识别内容】：\n" + ocrExtractedOverride;
                 msgObj.put("content", combined);
             } else if (hasImg && isLatestUser) {
-                // Attach base64 image only on active user message to avoid re-uploading large payloads
-                String b64 = ImageUtils.fileToBase64(new File(m.imagePath));
-                if (b64 != null) {
-                    JSONArray parts = new JSONArray();
-                    JSONObject textPart = new JSONObject();
-                    textPart.put("type", "text");
-                    String promptText = (m.content == null || m.content.trim().isEmpty())
-                            ? "请识别这张图片中的题目并按规定格式解答。如果图片模糊或题目不完整，请明确提示我重拍。"
-                            : m.content;
-                    textPart.put("text", promptText);
-                    parts.put(textPart);
+                // Attach all captured images in order for multi-photo exam/reading passages
+                JSONArray parts = new JSONArray();
+                JSONObject textPart = new JSONObject();
+                textPart.put("type", "text");
+                String defaultPrompt = imgPaths.size() > 1
+                        ? "以下共 " + imgPaths.size() + " 张图片是同一道大题或试卷的不同部分（按拍摄顺序排列），请结合所有图片内容完整识别题目并按规定格式解答。如有缺失或模糊请明确指出。"
+                        : "请识别这张图片中的题目并按规定格式解答。如果图片模糊或题目不完整，请明确提示我重拍。";
+                String promptText = (m.content == null || m.content.trim().isEmpty())
+                        ? defaultPrompt
+                        : (imgPaths.size() > 1 ? "（共附带 " + imgPaths.size() + " 张按顺序拍摄的题目图片）\n" + m.content : m.content);
+                textPart.put("text", promptText);
+                parts.put(textPart);
 
-                    JSONObject imgPart = new JSONObject();
-                    imgPart.put("type", "image_url");
-                    JSONObject imgUrlObj = new JSONObject();
-                    imgUrlObj.put("url", "data:image/jpeg;base64," + b64);
-                    imgUrlObj.put("detail", detail);
-                    imgPart.put("image_url", imgUrlObj);
-                    parts.put(imgPart);
-
+                int attachedCount = 0;
+                for (String path : imgPaths) {
+                    String b64 = ImageUtils.fileToBase64(new File(path));
+                    if (b64 != null) {
+                        JSONObject imgPart = new JSONObject();
+                        imgPart.put("type", "image_url");
+                        JSONObject imgUrlObj = new JSONObject();
+                        imgUrlObj.put("url", "data:image/jpeg;base64," + b64);
+                        imgUrlObj.put("detail", detail);
+                        imgPart.put("image_url", imgUrlObj);
+                        parts.put(imgPart);
+                        attachedCount++;
+                    }
+                }
+                if (attachedCount > 0) {
                     msgObj.put("content", parts);
                 } else {
                     msgObj.put("content", m.content);
@@ -232,7 +241,9 @@ public class DeepSeekClient {
             } else {
                 String text = m.content;
                 if (hasImg && (text == null || text.trim().isEmpty())) {
-                    text = "[已上传一道题目图片]";
+                    text = imgPaths.size() > 1
+                            ? "[已上传 " + imgPaths.size() + " 张题目图片]"
+                            : "[已上传一道题目图片]";
                 }
                 msgObj.put("content", text != null ? text : "");
             }

@@ -37,18 +37,13 @@ import java.util.List;
 import okhttp3.Call;
 
 /**
- * Core AI study chat & photo-solving screen:
- * - Multi-turn conversation with context persistence in local SQLite
- * - Real-time SSE streaming + Stop generation + Regenerate + Copy
- * - Mixed image + text questioning
- * - Vision unsupported detection -> prompt switch to deepseek-flash or DeepSeek OCR fallback
- * - System IME first + Built-in WatchKeyboardView (T9 Pinyin with Hanzi candidates / EN / Math)
- * - Math symbol quick bar
+ * Core AI study chat & multi-photo solving screen.
  */
 public class ChatActivity extends AppCompatActivity {
 
     public static final String EXTRA_CONVERSATION_ID = "conversation_id";
     public static final String EXTRA_INITIAL_IMAGE = "initial_image";
+    public static final String EXTRA_INITIAL_IMAGES = "initial_images";
     private static final int REQ_ATTACH_PHOTO = 201;
 
     private AppPreferences prefs;
@@ -67,12 +62,13 @@ public class ChatActivity extends AppCompatActivity {
     private Button btnSendOrStop;
     private View layoutPendingImage;
     private ImageView ivPendingThumb;
+    private TextView tvPendingImgCount;
     private WatchKeyboardView watchKeyboard;
 
     private long conversationId = -1;
     private boolean isFavorite = false;
     private boolean isWrongBook = false;
-    private String pendingImagePath = null;
+    private final ArrayList<String> pendingImagePaths = new ArrayList<>();
 
     private boolean isGenerating = false;
     private Call activeCall = null;
@@ -93,12 +89,18 @@ public class ChatActivity extends AppCompatActivity {
         setupWatchKeyboard();
 
         long passedConvId = getIntent().getLongExtra(EXTRA_CONVERSATION_ID, -1);
-        String initialImage = getIntent().getStringExtra(EXTRA_INITIAL_IMAGE);
+        ArrayList<String> initialImages = getIntent().getStringArrayListExtra(EXTRA_INITIAL_IMAGES);
+        String singleImage = getIntent().getStringExtra(EXTRA_INITIAL_IMAGE);
 
         if (passedConvId > 0) {
             loadExistingConversation(passedConvId);
-        } else if (initialImage != null && new File(initialImage).exists()) {
-            setPendingImage(initialImage);
+        } else if (initialImages != null && !initialImages.isEmpty()) {
+            addPendingImages(initialImages);
+            sendUserMessage();
+        } else if (singleImage != null && new File(singleImage).exists()) {
+            ArrayList<String> one = new ArrayList<>();
+            one.add(singleImage);
+            addPendingImages(one);
             sendUserMessage();
         }
     }
@@ -117,6 +119,7 @@ public class ChatActivity extends AppCompatActivity {
         btnSendOrStop = findViewById(R.id.btnSendOrStop);
         layoutPendingImage = findViewById(R.id.layoutPendingImage);
         ivPendingThumb = findViewById(R.id.ivPendingThumb);
+        tvPendingImgCount = findViewById(R.id.tvPendingImgCount);
         watchKeyboard = findViewById(R.id.watchKeyboard);
 
         rvMessages = findViewById(R.id.rvMessages);
@@ -144,13 +147,16 @@ public class ChatActivity extends AppCompatActivity {
 
         findViewById(R.id.btnChatBack).setOnClickListener(v -> finish());
         findViewById(R.id.btnNewChat).setOnClickListener(v -> startNewConversation());
-        findViewById(R.id.btnClearPendingImg).setOnClickListener(v -> clearPendingImage());
+        findViewById(R.id.btnClearPendingImg).setOnClickListener(v -> clearPendingImages());
 
-        findViewById(R.id.btnAttachPhoto).setOnClickListener(v -> {
+        View.OnClickListener openCamForAttach = v -> {
             Intent i = new Intent(this, CameraActivity.class);
             i.putExtra(CameraActivity.EXTRA_RETURN_ONLY, true);
+            i.putStringArrayListExtra(CameraActivity.EXTRA_COLLECTED_PATHS, new ArrayList<>(pendingImagePaths));
             startActivityForResult(i, REQ_ATTACH_PHOTO);
-        });
+        };
+        findViewById(R.id.btnAttachPhoto).setOnClickListener(openCamForAttach);
+        findViewById(R.id.btnAddMoreInChat).setOnClickListener(openCamForAttach);
 
         btnToggleFav.setOnClickListener(v -> {
             if (conversationId <= 0) {
@@ -182,7 +188,6 @@ public class ChatActivity extends AppCompatActivity {
             }
         });
 
-        // Prefer system IME on focus; user can tap "键" to switch to built-in watch keyboard
         etInput.setOnClickListener(v -> {
             if (watchKeyboard.getVisibility() == View.VISIBLE) {
                 watchKeyboard.setVisibility(View.GONE);
@@ -266,7 +271,7 @@ public class ChatActivity extends AppCompatActivity {
         isWrongBook = false;
         tvChatTitle.setText("新对话");
         updateTagButtons();
-        clearPendingImage();
+        clearPendingImages();
         messages.clear();
         adapter.notifyDataSetChanged();
         Toast.makeText(this, "已开启新对话", Toast.LENGTH_SHORT).show();
@@ -277,20 +282,34 @@ public class ChatActivity extends AppCompatActivity {
         btnToggleWrong.setBackgroundResource(isWrongBook ? R.drawable.bg_btn_blue : R.drawable.bg_chip);
     }
 
-    private void setPendingImage(String path) {
-        pendingImagePath = path;
+    private void addPendingImages(List<String> paths) {
+        for (String p : paths) {
+            if (p != null && new File(p).exists() && !pendingImagePaths.contains(p)) {
+                pendingImagePaths.add(p);
+            }
+        }
+        refreshPendingImageBar();
+    }
+
+    private void refreshPendingImageBar() {
+        if (pendingImagePaths.isEmpty()) {
+            layoutPendingImage.setVisibility(View.GONE);
+            ivPendingThumb.setImageDrawable(null);
+            return;
+        }
         layoutPendingImage.setVisibility(View.VISIBLE);
+        tvPendingImgCount.setText("已附加 " + pendingImagePaths.size() + " 张题目图片");
         try {
-            Bitmap b = ImageUtils.decodeSampledWithExif(path, 96);
+            Bitmap b = ImageUtils.decodeSampledWithExif(
+                    pendingImagePaths.get(pendingImagePaths.size() - 1), 96);
             ivPendingThumb.setImageBitmap(b);
         } catch (Exception ignored) {
         }
     }
 
-    private void clearPendingImage() {
-        pendingImagePath = null;
-        layoutPendingImage.setVisibility(View.GONE);
-        ivPendingThumb.setImageDrawable(null);
+    private void clearPendingImages() {
+        pendingImagePaths.clear();
+        refreshPendingImageBar();
     }
 
     private void sendUserMessage() {
@@ -299,7 +318,7 @@ public class ChatActivity extends AppCompatActivity {
             return;
         }
         String text = etInput.getText().toString().trim();
-        if (text.isEmpty() && pendingImagePath == null) {
+        if (text.isEmpty() && pendingImagePaths.isEmpty()) {
             Toast.makeText(this, "请输入题目或拍摄图片", Toast.LENGTH_SHORT).show();
             return;
         }
@@ -312,19 +331,20 @@ public class ChatActivity extends AppCompatActivity {
         hideSystemKeyboard();
         watchKeyboard.setVisibility(View.GONE);
 
-        String imgPath = pendingImagePath;
-        clearPendingImage();
+        int imgCount = pendingImagePaths.size();
+        String joinedPaths = ChatMessage.joinImagePaths(pendingImagePaths);
+        clearPendingImages();
         etInput.setText("");
 
         if (conversationId <= 0) {
-            String title = !text.isEmpty() ? text : "拍照搜题";
+            String title = !text.isEmpty() ? text : (imgCount > 1 ? "多图搜题(" + imgCount + "张)" : "拍照搜题");
             conversationId = db.createConversation(title);
             tvChatTitle.setText(title.length() > 14 ? title.substring(0, 14) + "…" : title);
         }
 
-        long userMsgId = db.insertMessage(conversationId, ChatMessage.ROLE_USER, text, "", imgPath);
+        long userMsgId = db.insertMessage(conversationId, ChatMessage.ROLE_USER, text, "", joinedPaths);
         ChatMessage userMsg = new ChatMessage(
-                userMsgId, conversationId, ChatMessage.ROLE_USER, text, "", imgPath, System.currentTimeMillis());
+                userMsgId, conversationId, ChatMessage.ROLE_USER, text, "", joinedPaths, System.currentTimeMillis());
         messages.add(userMsg);
         adapter.notifyItemInserted(messages.size() - 1);
         scrollToBottom();
@@ -337,7 +357,6 @@ public class ChatActivity extends AppCompatActivity {
         ChatMessage target = messages.get(assistantPosition);
         if (!ChatMessage.ROLE_ASSISTANT.equals(target.role)) return;
 
-        // Remove this assistant message and any messages after it
         while (messages.size() > assistantPosition) {
             ChatMessage removed = messages.remove(messages.size() - 1);
             if (removed.id > 0) {
@@ -352,7 +371,6 @@ public class ChatActivity extends AppCompatActivity {
         isGenerating = true;
         updateSendStopButton();
 
-        // Snapshot history before adding placeholder assistant bubble
         List<ChatMessage> requestHistory = new ArrayList<>(messages);
 
         ChatMessage aiMsg = new ChatMessage(
@@ -403,7 +421,6 @@ public class ChatActivity extends AppCompatActivity {
                     @Override
                     public void onVisionUnsupported(String errorMessage) {
                         runOnUiThread(() -> {
-                            // Remove empty streaming placeholder
                             if (aiIndex < messages.size() && messages.get(aiIndex) == aiMsg) {
                                 messages.remove(aiIndex);
                                 adapter.notifyItemRemoved(aiIndex);
@@ -440,12 +457,13 @@ public class ChatActivity extends AppCompatActivity {
 
     private void handleVisionUnsupportedFallback(List<ChatMessage> history, String errorMessage) {
         ChatMessage lastUser = history.isEmpty() ? null : history.get(history.size() - 1);
-        final File imgFile = (lastUser != null && lastUser.imagePath != null)
-                ? new File(lastUser.imagePath) : null;
+        final List<String> imgPaths = lastUser != null
+                ? lastUser.getExistingImagePaths()
+                : new ArrayList<>();
 
-        if (prefs.isOcrFallbackEnabled() && imgFile != null && imgFile.exists()) {
+        if (prefs.isOcrFallbackEnabled() && !imgPaths.isEmpty()) {
             Toast.makeText(this, "当前模型不支持图片，自动切换 DeepSeek OCR 识别…", Toast.LENGTH_SHORT).show();
-            runOcrAndSolve(imgFile);
+            runMultiImageOcr(imgPaths, 0, new StringBuilder());
             return;
         }
 
@@ -457,17 +475,24 @@ public class ChatActivity extends AppCompatActivity {
                     requestAiCompletion(null);
                 })
                 .setNeutralButton("用 OCR 识别文字", (d, w) -> {
-                    if (imgFile != null && imgFile.exists()) {
-                        runOcrAndSolve(imgFile);
+                    if (!imgPaths.isEmpty()) {
+                        runMultiImageOcr(imgPaths, 0, new StringBuilder());
                     }
                 })
                 .setNegativeButton("取消", null)
                 .show();
     }
 
-    private void runOcrAndSolve(File imgFile) {
+    private void runMultiImageOcr(List<String> imgPaths, int index, StringBuilder merged) {
+        if (index >= imgPaths.size()) {
+            isGenerating = false;
+            activeCall = null;
+            requestAiCompletion(merged.toString());
+            return;
+        }
         isGenerating = true;
         updateSendStopButton();
+        File imgFile = new File(imgPaths.get(index));
         activeCall = apiClient.recognizeImageWithOcr(
                 keyStore.getApiKey(),
                 prefs.getBaseUrl(),
@@ -476,9 +501,11 @@ public class ChatActivity extends AppCompatActivity {
                     @Override
                     public void onSuccess(String recognizedText) {
                         runOnUiThread(() -> {
-                            isGenerating = false;
-                            activeCall = null;
-                            requestAiCompletion(recognizedText);
+                            if (imgPaths.size() > 1) {
+                                merged.append("【第 ").append(index + 1).append(" 张】\n");
+                            }
+                            merged.append(recognizedText).append("\n\n");
+                            runMultiImageOcr(imgPaths, index + 1, merged);
                         });
                     }
 
@@ -540,9 +567,17 @@ public class ChatActivity extends AppCompatActivity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_ATTACH_PHOTO && resultCode == RESULT_OK && data != null) {
-            String path = data.getStringExtra(ImageEditActivity.RESULT_PROCESSED_PATH);
-            if (path != null && new File(path).exists()) {
-                setPendingImage(path);
+            ArrayList<String> list = data.getStringArrayListExtra(ImageEditActivity.RESULT_PROCESSED_PATHS);
+            if (list != null && !list.isEmpty()) {
+                pendingImagePaths.clear();
+                addPendingImages(list);
+            } else {
+                String single = data.getStringExtra(ImageEditActivity.RESULT_PROCESSED_PATH);
+                if (single != null) {
+                    ArrayList<String> one = new ArrayList<>();
+                    one.add(single);
+                    addPendingImages(one);
+                }
             }
         }
     }

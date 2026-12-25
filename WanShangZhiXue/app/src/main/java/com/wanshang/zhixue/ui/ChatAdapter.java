@@ -16,7 +16,6 @@ import com.wanshang.zhixue.data.ChatMessage;
 import com.wanshang.zhixue.util.ImageUtils;
 import com.wanshang.zhixue.util.MathFormatter;
 
-import java.io.File;
 import java.util.List;
 
 public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.MsgVH> {
@@ -57,21 +56,27 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.MsgVH> {
         h.tvRole.setText(isUser ? "我" : (m.isStreaming ? "AI 老师 · 生成中…" : "AI 老师"));
         h.tvContent.setTextSize(bodyTextSp);
 
-        // Image preview (on-demand subsampled decode to prevent watch OOM)
-        if (m.imagePath != null && !m.imagePath.isEmpty() && new File(m.imagePath).exists()) {
+        List<String> imgs = m.getExistingImagePaths();
+        if (!imgs.isEmpty()) {
             h.ivImage.setVisibility(View.VISIBLE);
             try {
-                Bitmap thumb = ImageUtils.decodeSampledWithExif(m.imagePath, 240);
+                Bitmap thumb = ImageUtils.decodeSampledWithExif(imgs.get(0), 240);
                 h.ivImage.setImageBitmap(thumb);
             } catch (Exception e) {
                 h.ivImage.setVisibility(View.GONE);
             }
+            if (imgs.size() > 1) {
+                h.tvImageBadge.setVisibility(View.VISIBLE);
+                h.tvImageBadge.setText("📎 共上传 " + imgs.size() + " 张题目图片");
+            } else {
+                h.tvImageBadge.setVisibility(View.GONE);
+            }
         } else {
             h.ivImage.setImageDrawable(null);
             h.ivImage.setVisibility(View.GONE);
+            h.tvImageBadge.setVisibility(View.GONE);
         }
 
-        // Deep Thinking reasoning block
         if (!isUser && m.reasoningContent != null && !m.reasoningContent.isEmpty()) {
             h.tvThinking.setVisibility(View.VISIBLE);
             h.tvThinking.setText("💭 深度思考：\n" + m.reasoningContent);
@@ -79,11 +84,9 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.MsgVH> {
             h.tvThinking.setVisibility(View.GONE);
         }
 
-        // Main formatted content
         if (isUser) {
-            String txt = (m.content == null || m.content.trim().isEmpty())
-                    ? "[图片题目]"
-                    : m.content;
+            String fallback = imgs.size() > 1 ? "[多图题目 · 共" + imgs.size() + "张]" : "[图片题目]";
+            String txt = (m.content == null || m.content.trim().isEmpty()) ? fallback : m.content;
             h.tvContent.setText(txt);
         } else {
             if (m.content == null || m.content.isEmpty()) {
@@ -93,7 +96,6 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.MsgVH> {
             }
         }
 
-        // Copy & Regenerate buttons for finished assistant messages
         if (!isUser && !m.isStreaming) {
             h.layoutAiActions.setVisibility(View.VISIBLE);
             h.btnCopy.setOnClickListener(v -> {
@@ -116,6 +118,7 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.MsgVH> {
         LinearLayout layoutBubble;
         TextView tvRole;
         ImageView ivImage;
+        TextView tvImageBadge;
         TextView tvThinking;
         TextView tvContent;
         LinearLayout layoutAiActions;
@@ -127,6 +130,7 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.MsgVH> {
             layoutBubble = itemView.findViewById(R.id.layoutBubble);
             tvRole = itemView.findViewById(R.id.tvRole);
             ivImage = itemView.findViewById(R.id.ivMessageImage);
+            tvImageBadge = itemView.findViewById(R.id.tvImageBadge);
             tvThinking = itemView.findViewById(R.id.tvThinking);
             tvContent = itemView.findViewById(R.id.tvContent);
             layoutAiActions = itemView.findViewById(R.id.layoutAiActions);

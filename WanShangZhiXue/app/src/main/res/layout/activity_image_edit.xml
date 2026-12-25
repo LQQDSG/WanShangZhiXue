@@ -5,6 +5,43 @@
     android:background="@color/bg_black"
     android:orientation="vertical">
 
+    <!-- Top status badge -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/bg_surface"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
+
+        <TextView
+            android:id="@+id/tvEditCount"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="第 1 张 · 拖动蓝框裁剪"
+            android:textColor="@color/accent_cyan"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/btnRetake"
+            style="@style/WatchSmallChip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp"
+            android:text="@string/btn_retake" />
+
+        <TextView
+            android:id="@+id/btnRotate"
+            style="@style/WatchSmallChip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/btn_rotate" />
+    </LinearLayout>
+
     <!-- Image + Crop overlay -->
     <FrameLayout
         android:layout_width="match_parent"
@@ -31,7 +68,7 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <!-- Action Bar -->
+    <!-- Bottom Multi-Photo Action Bar -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -41,35 +78,26 @@
         android:padding="6dp">
 
         <Button
-            android:id="@+id/btnRetake"
+            android:id="@+id/btnAddMorePhoto"
             style="@style/WatchSecondaryButton"
             android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_marginEnd="4dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="5dp"
             android:layout_weight="1"
-            android:minHeight="36dp"
-            android:text="@string/btn_retake"
-            android:textSize="12sp" />
-
-        <Button
-            android:id="@+id/btnRotate"
-            style="@style/WatchSecondaryButton"
-            android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1"
-            android:minHeight="36dp"
-            android:text="@string/btn_rotate"
-            android:textSize="12sp" />
+            android:minHeight="38dp"
+            android:text="+ 再拍一张"
+            android:textColor="@color/accent_cyan"
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/btnConfirmSolve"
             style="@style/WatchPrimaryButton"
             android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_weight="1.4"
-            android:minHeight="36dp"
-            android:text="@string/btn_confirm_solve"
+            android:layout_height="38dp"
+            android:layout_weight="1.15"
+            android:minHeight="38dp"
+            android:text="开始解答"
             android:textSize="12sp" />
     </LinearLayout>
 

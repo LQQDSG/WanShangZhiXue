@@ -7,8 +7,10 @@ import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -22,20 +24,27 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Preview, crop, rotate, retake, and smart-compress question photo before sending to DeepSeek.
+ * Preview, crop, rotate, retake, and either add another photo ("+ 再拍一张")
+ * or immediately send all captured photos to DeepSeek ("开始解答").
  */
 public class ImageEditActivity extends AppCompatActivity {
 
     public static final String EXTRA_IMAGE_PATH = "image_path";
     public static final String EXTRA_RETURN_ONLY = "return_only";
+    public static final String EXTRA_EXISTING_COUNT = "existing_count";
     public static final String RESULT_PROCESSED_PATH = "processed_path";
+    public static final String RESULT_PROCESSED_PATHS = "processed_paths";
+    public static final String RESULT_ADD_MORE = "add_more";
 
     private ImageView ivPreview;
     private CropOverlayView cropOverlay;
     private ProgressBar progressImage;
+    private TextView tvEditCount;
+    private Button btnConfirmSolve;
 
     private String sourcePath;
     private boolean returnOnly;
+    private int existingCount = 0;
     private int extraRotation = 0;
     private Bitmap previewBitmap;
     private AppPreferences prefs;
@@ -49,14 +58,24 @@ public class ImageEditActivity extends AppCompatActivity {
         prefs = new AppPreferences(this);
         sourcePath = getIntent().getStringExtra(EXTRA_IMAGE_PATH);
         returnOnly = getIntent().getBooleanExtra(EXTRA_RETURN_ONLY, false);
+        existingCount = getIntent().getIntExtra(EXTRA_EXISTING_COUNT, 0);
 
         ivPreview = findViewById(R.id.ivPreview);
         cropOverlay = findViewById(R.id.cropOverlay);
         progressImage = findViewById(R.id.progressImage);
+        tvEditCount = findViewById(R.id.tvEditCount);
+        btnConfirmSolve = findViewById(R.id.btnConfirmSolve);
+
+        int currentIdx = existingCount + 1;
+        tvEditCount.setText("第 " + currentIdx + " 张 · 拖动蓝框裁剪");
+        btnConfirmSolve.setText(returnOnly
+                ? "添加(" + currentIdx + "张)"
+                : "开始解答(" + currentIdx + "张)");
 
         findViewById(R.id.btnRetake).setOnClickListener(v -> finish());
         findViewById(R.id.btnRotate).setOnClickListener(v -> rotatePreview());
-        findViewById(R.id.btnConfirmSolve).setOnClickListener(v -> confirmAndProcess());
+        findViewById(R.id.btnAddMorePhoto).setOnClickListener(v -> confirmAndProcess(true));
+        btnConfirmSolve.setOnClickListener(v -> confirmAndProcess(false));
 
         if (sourcePath == null || !new File(sourcePath).exists()) {
             Toast.makeText(this, "图片不存在", Toast.LENGTH_SHORT).show();
@@ -97,7 +116,7 @@ public class ImageEditActivity extends AppCompatActivity {
         ivPreview.setImageBitmap(previewBitmap);
     }
 
-    private void confirmAndProcess() {
+    private void confirmAndProcess(boolean addMore) {
         progressImage.setVisibility(View.VISIBLE);
         RectF imgBounds = getDisplayedImageBounds();
         RectF normalizedCrop = cropOverlay.getNormalizedCropRelativeTo(imgBounds);
@@ -112,23 +131,15 @@ public class ImageEditActivity extends AppCompatActivity {
                         prefs.getImageMaxDimension(),
                         prefs.getImageJpegQuality()
                 );
-                // Clean up temporary raw capture file
                 ImageUtils.cleanTempImages(this);
 
                 runOnUiThread(() -> {
                     progressImage.setVisibility(View.GONE);
-                    if (returnOnly) {
-                        Intent res = new Intent();
-                        res.putExtra(RESULT_PROCESSED_PATH, outFile.getAbsolutePath());
-                        setResult(RESULT_OK, res);
-                        finish();
-                    } else {
-                        Intent chat = new Intent(this, ChatActivity.class);
-                        chat.putExtra(ChatActivity.EXTRA_INITIAL_IMAGE, outFile.getAbsolutePath());
-                        startActivity(chat);
-                        setResult(RESULT_OK);
-                        finish();
-                    }
+                    Intent res = new Intent();
+                    res.putExtra(RESULT_PROCESSED_PATH, outFile.getAbsolutePath());
+                    res.putExtra(RESULT_ADD_MORE, addMore);
+                    setResult(RESULT_OK, res);
+                    finish();
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {

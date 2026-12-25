@@ -69,7 +69,7 @@
         android:padding="6dp"
         android:scrollbars="vertical" />
 
-    <!-- Pending image strip -->
+    <!-- Pending image strip (supports multiple photos) -->
     <LinearLayout
         android:id="@+id/layoutPendingImage"
         android:layout_width="match_parent"
@@ -88,23 +88,32 @@
             android:contentDescription="待发送图片" />
 
         <TextView
+            android:id="@+id/tvPendingImgCount"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:paddingStart="6dp"
-            android:text="已附加题目图片"
+            android:text="已附加 1 张题目图片"
             android:textColor="@color/accent_cyan"
             android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/btnAddMoreInChat"
+            style="@style/WatchSmallChip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp"
+            android:text="+再拍" />
 
         <TextView
             android:id="@+id/btnClearPendingImg"
             style="@style/WatchSmallChip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="移除" />
+            android:text="清空" />
     </LinearLayout>
 
-    <!-- Math Symbol Quick Bar (wrapping/paged, no horizontal scrollbar) -->
+    <!-- Math Symbol Quick Bar -->
     <LinearLayout
         android:id="@+id/layoutMathBar"
         android:layout_width="match_parent"

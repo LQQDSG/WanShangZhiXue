@@ -32,6 +32,15 @@
             android:contentDescription="题目图片" />
 
         <TextView
+            android:id="@+id/tvImageBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/accent_cyan"
+            android:textSize="11sp"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/tvThinking"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
