@@ -23,6 +23,7 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.MsgVH> {
     public interface OnMessageActionListener {
         void onCopy(ChatMessage message);
         void onRegenerate(int position);
+        void onNewChatRequested();
     }
 
     private final List<ChatMessage> messages;
@@ -104,6 +105,9 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.MsgVH> {
             h.btnRegen.setOnClickListener(v -> {
                 if (listener != null) listener.onRegenerate(h.getAdapterPosition());
             });
+            h.btnNewChat.setOnClickListener(v -> {
+                if (listener != null) listener.onNewChatRequested();
+            });
         } else {
             h.layoutAiActions.setVisibility(View.GONE);
         }
@@ -124,6 +128,7 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.MsgVH> {
         LinearLayout layoutAiActions;
         TextView btnCopy;
         TextView btnRegen;
+        TextView btnNewChat;
 
         MsgVH(@NonNull View itemView) {
             super(itemView);
@@ -136,6 +141,7 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.MsgVH> {
             layoutAiActions = itemView.findViewById(R.id.layoutAiActions);
             btnCopy = itemView.findViewById(R.id.btnCopyMsg);
             btnRegen = itemView.findViewById(R.id.btnRegenerate);
+            btnNewChat = itemView.findViewById(R.id.btnMsgNewChat);
         }
     }
 }

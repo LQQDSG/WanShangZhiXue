@@ -5,58 +5,47 @@
     android:background="@color/bg_black"
     android:orientation="vertical">
 
-    <!-- Top Header -->
+    <!-- Large Watch-Friendly Top Header (42dp tall, easy to tap) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/bg_surface"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="6dp">
+        android:padding="5dp">
 
-        <TextView
+        <Button
             android:id="@+id/btnChatBack"
-            style="@style/WatchSmallChip"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="‹" />
-
-        <TextView
-            android:id="@+id/tvChatTitle"
+            style="@style/WatchSecondaryButton"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:paddingStart="6dp"
-            android:paddingEnd="4dp"
-            android:text="AI 辅导"
-            android:textColor="@color/text_primary"
+            android:minHeight="40dp"
+            android:text="← 返回"
             android:textSize="13sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/btnToggleFav"
-            style="@style/WatchSmallChip"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
-            android:text="☆" />
-
-        <TextView
-            android:id="@+id/btnToggleWrong"
-            style="@style/WatchSmallChip"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
-            android:text="错" />
-
-        <TextView
+        <Button
             android:id="@+id/btnNewChat"
-            style="@style/WatchSmallChip"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="+" />
+            style="@style/WatchPrimaryButton"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1.15"
+            android:minHeight="40dp"
+            android:text="+ 新对话"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnTagMenu"
+            style="@style/WatchSecondaryButton"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="0.85"
+            android:minHeight="40dp"
+            android:text="☆ 标"
+            android:textSize="13sp" />
     </LinearLayout>
 
     <!-- Message List -->
@@ -126,14 +115,14 @@
         android:paddingTop="3dp"
         android:paddingBottom="3dp">
 
-        <TextView android:id="@+id/symPlus" style="@style/WatchSmallChip" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginEnd="2dp" android:text="+" />
-        <TextView android:id="@+id/symMinus" style="@style/WatchSmallChip" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginEnd="2dp" android:text="-" />
-        <TextView android:id="@+id/symMul" style="@style/WatchSmallChip" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginEnd="2dp" android:text="×" />
-        <TextView android:id="@+id/symDiv" style="@style/WatchSmallChip" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginEnd="2dp" android:text="÷" />
-        <TextView android:id="@+id/symSqrt" style="@style/WatchSmallChip" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginEnd="2dp" android:text="√" />
-        <TextView android:id="@+id/symSq" style="@style/WatchSmallChip" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginEnd="2dp" android:text="²" />
-        <TextView android:id="@+id/symParen" style="@style/WatchSmallChip" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginEnd="2dp" android:text="()" />
-        <TextView android:id="@+id/symEq" style="@style/WatchSmallChip" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="=" />
+        <TextView android:id="@+id/symPlus" style="@style/WatchSmallChip" android:layout_width="0dp" android:layout_weight="1" android:layout_height="30dp" android:minHeight="30dp" android:minWidth="0dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="2dp" android:paddingBottom="2dp" android:layout_marginEnd="2dp" android:text="+" />
+        <TextView android:id="@+id/symMinus" style="@style/WatchSmallChip" android:layout_width="0dp" android:layout_weight="1" android:layout_height="30dp" android:minHeight="30dp" android:minWidth="0dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="2dp" android:paddingBottom="2dp" android:layout_marginEnd="2dp" android:text="-" />
+        <TextView android:id="@+id/symMul" style="@style/WatchSmallChip" android:layout_width="0dp" android:layout_weight="1" android:layout_height="30dp" android:minHeight="30dp" android:minWidth="0dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="2dp" android:paddingBottom="2dp" android:layout_marginEnd="2dp" android:text="×" />
+        <TextView android:id="@+id/symDiv" style="@style/WatchSmallChip" android:layout_width="0dp" android:layout_weight="1" android:layout_height="30dp" android:minHeight="30dp" android:minWidth="0dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="2dp" android:paddingBottom="2dp" android:layout_marginEnd="2dp" android:text="÷" />
+        <TextView android:id="@+id/symSqrt" style="@style/WatchSmallChip" android:layout_width="0dp" android:layout_weight="1" android:layout_height="30dp" android:minHeight="30dp" android:minWidth="0dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="2dp" android:paddingBottom="2dp" android:layout_marginEnd="2dp" android:text="√" />
+        <TextView android:id="@+id/symSq" style="@style/WatchSmallChip" android:layout_width="0dp" android:layout_weight="1" android:layout_height="30dp" android:minHeight="30dp" android:minWidth="0dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="2dp" android:paddingBottom="2dp" android:layout_marginEnd="2dp" android:text="²" />
+        <TextView android:id="@+id/symParen" style="@style/WatchSmallChip" android:layout_width="0dp" android:layout_weight="1" android:layout_height="30dp" android:minHeight="30dp" android:minWidth="0dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="2dp" android:paddingBottom="2dp" android:layout_marginEnd="2dp" android:text="()" />
+        <TextView android:id="@+id/symEq" style="@style/WatchSmallChip" android:layout_width="0dp" android:layout_weight="1" android:layout_height="30dp" android:minHeight="30dp" android:minWidth="0dp" android:paddingLeft="2dp" android:paddingRight="2dp" android:paddingTop="2dp" android:paddingBottom="2dp" android:text="=" />
     </LinearLayout>
 
     <!-- Input Bar -->
@@ -148,17 +137,21 @@
         <TextView
             android:id="@+id/btnAttachPhoto"
             style="@style/WatchSmallChip"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
             android:layout_marginEnd="4dp"
+            android:paddingLeft="2dp"
+            android:paddingRight="2dp"
             android:text="📷" />
 
         <TextView
             android:id="@+id/btnToggleWatchIme"
             style="@style/WatchSmallChip"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
             android:layout_marginEnd="4dp"
+            android:paddingLeft="2dp"
+            android:paddingRight="2dp"
             android:text="键" />
 
         <EditText
@@ -170,11 +163,11 @@
             android:hint="@string/hint_ask_question"
             android:inputType="textMultiLine|textCapSentences"
             android:maxLines="3"
-            android:minHeight="34dp"
+            android:minHeight="38dp"
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
             android:textColor="@color/text_primary"
             android:textColorHint="@color/text_hint"
             android:textSize="13sp" />
@@ -182,15 +175,15 @@
         <Button
             android:id="@+id/btnSendOrStop"
             android:layout_width="wrap_content"
-            android:layout_height="34dp"
+            android:layout_height="38dp"
             android:layout_marginStart="4dp"
             android:background="@drawable/bg_btn_blue"
-            android:minWidth="46dp"
-            android:paddingLeft="8dp"
-            android:paddingRight="8dp"
+            android:minWidth="50dp"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
             android:text="@string/btn_send"
             android:textColor="@color/text_primary"
-            android:textSize="12sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
 

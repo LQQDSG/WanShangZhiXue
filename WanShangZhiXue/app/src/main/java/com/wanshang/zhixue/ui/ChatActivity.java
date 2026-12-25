@@ -55,9 +55,7 @@ public class ChatActivity extends AppCompatActivity {
     private ChatAdapter adapter;
     private final List<ChatMessage> messages = new ArrayList<>();
 
-    private TextView tvChatTitle;
-    private TextView btnToggleFav;
-    private TextView btnToggleWrong;
+    private Button btnTagMenu;
     private EditText etInput;
     private Button btnSendOrStop;
     private View layoutPendingImage;
@@ -112,9 +110,7 @@ public class ChatActivity extends AppCompatActivity {
     }
 
     private void bindViews() {
-        tvChatTitle = findViewById(R.id.tvChatTitle);
-        btnToggleFav = findViewById(R.id.btnToggleFav);
-        btnToggleWrong = findViewById(R.id.btnToggleWrong);
+        btnTagMenu = findViewById(R.id.btnTagMenu);
         etInput = findViewById(R.id.etInput);
         btnSendOrStop = findViewById(R.id.btnSendOrStop);
         layoutPendingImage = findViewById(R.id.layoutPendingImage);
@@ -141,6 +137,11 @@ public class ChatActivity extends AppCompatActivity {
             public void onRegenerate(int position) {
                 regenerateAt(position);
             }
+
+            @Override
+            public void onNewChatRequested() {
+                startNewConversation();
+            }
         });
         adapter.setBodyTextSp(prefs.getBodyTextSp());
         rvMessages.setAdapter(adapter);
@@ -158,27 +159,7 @@ public class ChatActivity extends AppCompatActivity {
         findViewById(R.id.btnAttachPhoto).setOnClickListener(openCamForAttach);
         findViewById(R.id.btnAddMoreInChat).setOnClickListener(openCamForAttach);
 
-        btnToggleFav.setOnClickListener(v -> {
-            if (conversationId <= 0) {
-                Toast.makeText(this, "发送题目后即可收藏", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            isFavorite = !isFavorite;
-            db.setFavorite(conversationId, isFavorite);
-            updateTagButtons();
-            Toast.makeText(this, isFavorite ? "已加入收藏" : "已取消收藏", Toast.LENGTH_SHORT).show();
-        });
-
-        btnToggleWrong.setOnClickListener(v -> {
-            if (conversationId <= 0) {
-                Toast.makeText(this, "发送题目后即可加入错题本", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            isWrongBook = !isWrongBook;
-            db.setWrongBook(conversationId, isWrongBook);
-            updateTagButtons();
-            Toast.makeText(this, isWrongBook ? "已加入错题本" : "已移出错题本", Toast.LENGTH_SHORT).show();
-        });
+        btnTagMenu.setOnClickListener(v -> showTagActionDialog());
 
         btnSendOrStop.setOnClickListener(v -> {
             if (isGenerating) {
@@ -255,7 +236,6 @@ public class ChatActivity extends AppCompatActivity {
         this.conversationId = conv.id;
         this.isFavorite = conv.isFavorite;
         this.isWrongBook = conv.isWrongBook;
-        tvChatTitle.setText(conv.title);
         updateTagButtons();
 
         messages.clear();
@@ -269,7 +249,6 @@ public class ChatActivity extends AppCompatActivity {
         conversationId = -1;
         isFavorite = false;
         isWrongBook = false;
-        tvChatTitle.setText("新对话");
         updateTagButtons();
         clearPendingImages();
         messages.clear();
@@ -277,9 +256,51 @@ public class ChatActivity extends AppCompatActivity {
         Toast.makeText(this, "已开启新对话", Toast.LENGTH_SHORT).show();
     }
 
+    private void showTagActionDialog() {
+        String favLabel = isFavorite ? "★ 取消收藏" : "☆ 收藏本题";
+        String wrongLabel = isWrongBook ? "✓ 移出错题本" : "＋ 加入错题本";
+        String[] options = {favLabel, wrongLabel, "📷 拍一道新题", "← 返回首页"};
+        new AlertDialog.Builder(this)
+                .setTitle("操作菜单")
+                .setItems(options, (d, which) -> {
+                    if (which == 0) {
+                        if (conversationId <= 0) {
+                            Toast.makeText(this, "发送题目后即可收藏", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        isFavorite = !isFavorite;
+                        db.setFavorite(conversationId, isFavorite);
+                        updateTagButtons();
+                        Toast.makeText(this, isFavorite ? "已加入收藏" : "已取消收藏", Toast.LENGTH_SHORT).show();
+                    } else if (which == 1) {
+                        if (conversationId <= 0) {
+                            Toast.makeText(this, "发送题目后即可加入错题本", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        isWrongBook = !isWrongBook;
+                        db.setWrongBook(conversationId, isWrongBook);
+                        updateTagButtons();
+                        Toast.makeText(this, isWrongBook ? "已加入错题本" : "已移出错题本", Toast.LENGTH_SHORT).show();
+                    } else if (which == 2) {
+                        startActivity(new Intent(this, CameraActivity.class));
+                        finish();
+                    } else if (which == 3) {
+                        finish();
+                    }
+                })
+                .show();
+    }
+
     private void updateTagButtons() {
-        btnToggleFav.setText(isFavorite ? "★" : "☆");
-        btnToggleWrong.setBackgroundResource(isWrongBook ? R.drawable.bg_btn_blue : R.drawable.bg_chip);
+        if (isFavorite && isWrongBook) {
+            btnTagMenu.setText("★ 错");
+        } else if (isFavorite) {
+            btnTagMenu.setText("★ 已藏");
+        } else if (isWrongBook) {
+            btnTagMenu.setText("✓ 错题");
+        } else {
+            btnTagMenu.setText("☆ 标");
+        }
     }
 
     private void addPendingImages(List<String> paths) {
@@ -339,7 +360,6 @@ public class ChatActivity extends AppCompatActivity {
         if (conversationId <= 0) {
             String title = !text.isEmpty() ? text : (imgCount > 1 ? "多图搜题(" + imgCount + "张)" : "拍照搜题");
             conversationId = db.createConversation(title);
-            tvChatTitle.setText(title.length() > 14 ? title.substring(0, 14) + "…" : title);
         }
 
         long userMsgId = db.insertMessage(conversationId, ChatMessage.ROLE_USER, text, "", joinedPaths);
