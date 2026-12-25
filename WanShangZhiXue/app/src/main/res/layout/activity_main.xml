@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_black"
+    android:fillViewport="true"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/page_padding">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingBottom="6dp">
+
+            <TextView
+                android:id="@+id/tvAppTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/app_name"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_title"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvApiStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="DeepSeek"
+                android:textColor="@color/accent_cyan"
+                android:textSize="@dimen/text_small" />
+        </LinearLayout>
+
+        <!-- Primary Entry 1: Photo Solve -->
+        <Button
+            android:id="@+id/btnPhotoSolve"
+            style="@style/WatchPrimaryButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/item_gap"
+            android:text="📷  拍照搜题" />
+
+        <!-- Primary Entry 2: Text Ask -->
+        <Button
+            android:id="@+id/btnTextAsk"
+            style="@style/WatchPrimaryButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/item_gap"
+            android:text="⌨️  文字提问" />
+
+        <!-- Secondary Row: History + Favorites -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/item_gap"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnHistory"
+                style="@style/WatchSecondaryButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:text="历史记录" />
+
+            <Button
+                android:id="@+id/btnFavorites"
+                style="@style/WatchSecondaryButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="我的收藏" />
+        </LinearLayout>
+
+        <!-- Settings -->
+        <Button
+            android:id="@+id/btnSettings"
+            style="@style/WatchSecondaryButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="⚙  设置与 API 配置" />
+
+    </LinearLayout>
+</ScrollView>

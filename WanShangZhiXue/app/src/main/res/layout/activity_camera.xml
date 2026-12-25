@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_black">
+
+    <TextureView
+        android:id="@+id/texturePreview"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Top bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:background="#88000000"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="6dp">
+
+        <TextView
+            android:id="@+id/btnCamBack"
+            style="@style/WatchSmallChip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/btn_back" />
+
+        <TextView
+            android:id="@+id/tvCameraHint"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="对准题目点击拍照"
+            android:textColor="@color/text_primary"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <!-- Bottom controls -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:background="#AA000000"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:padding="8dp">
+
+        <TextView
+            android:id="@+id/btnPickGallery"
+            style="@style/WatchSmallChip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/btn_gallery" />
+
+        <View
+            android:layout_width="18dp"
+            android:layout_height="1dp" />
+
+        <ImageButton
+            android:id="@+id/btnShutter"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:background="@drawable/bg_shutter"
+            android:contentDescription="@string/btn_camera" />
+
+        <View
+            android:layout_width="18dp"
+            android:layout_height="1dp" />
+
+        <TextView
+            android:id="@+id/btnFocus"
+            style="@style/WatchSmallChip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="对焦" />
+    </LinearLayout>
+
+</RelativeLayout>

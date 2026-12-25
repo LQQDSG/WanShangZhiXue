@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="page_padding">10dp</dimen>
+    <dimen name="item_gap">8dp</dimen>
+    <dimen name="btn_primary_height">52dp</dimen>
+    <dimen name="btn_secondary_height">42dp</dimen>
+    <dimen name="text_title">18sp</dimen>
+    <dimen name="text_btn_primary">16sp</dimen>
+    <dimen name="text_btn_secondary">14sp</dimen>
+    <dimen name="text_body">15sp</dimen>
+    <dimen name="text_small">12sp</dimen>
+    <dimen name="key_height">36dp</dimen>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">腕上智学</string>
+    <string name="home_photo_solve">拍照搜题</string>
+    <string name="home_text_ask">文字提问</string>
+    <string name="home_history">历史记录</string>
+    <string name="home_favorites">我的收藏</string>
+    <string name="home_settings">设置</string>
+    <string name="btn_back">返回</string>
+    <string name="btn_send">发送</string>
+    <string name="btn_stop">停止</string>
+    <string name="btn_new_chat">新对话</string>
+    <string name="btn_camera">拍照</string>
+    <string name="btn_gallery">相册</string>
+    <string name="btn_rotate">旋转</string>
+    <string name="btn_retake">重拍</string>
+    <string name="btn_confirm_solve">确认识题</string>
+    <string name="hint_ask_question">输入题目或追问…</string>
+    <string name="privacy_upload_title">云端识题提示</string>
+    <string name="privacy_upload_msg">拍摄或选取的题目图片将通过 HTTPS 加密发送至您配置的 DeepSeek API 服务器进行识别与解答。是否继续？</string>
+    <string name="about_text">腕上智学 v1.0.0\n专为 Android 9+ 方形智能手表设计的 AI 学习助手。\n\n• 默认接入 DeepSeek 官方 API (deepseek-flash)\n• 支持拍照搜题、OCR 备用识别、连续对话与错题本\n• 本地 Keystore 加密保护 API Key，不上传无关数据\n• 官方文档：https://api-docs.deepseek.com/zh-cn/</string>
+</resources>
