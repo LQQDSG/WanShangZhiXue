@@ -57,7 +57,7 @@ public class DeepSeekClient {
     public DeepSeekClient() {
         this.client = new OkHttpClient.Builder()
                 .connectTimeout(20, TimeUnit.SECONDS)
-                .writeTimeout(45, TimeUnit.SECONDS)
+                .writeTimeout(90, TimeUnit.SECONDS)
                 .readTimeout(120, TimeUnit.SECONDS)
                 .retryOnConnectionFailure(true)
                 .build();

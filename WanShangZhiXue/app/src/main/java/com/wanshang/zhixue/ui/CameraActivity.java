@@ -61,7 +61,7 @@ public class CameraActivity extends AppCompatActivity {
     private static final int REQ_GALLERY_PERM = 102;
     private static final int REQ_PICK_GALLERY = 103;
     private static final int REQ_EDIT_IMAGE = 104;
-    private static final int MAX_PHOTOS_PER_QUESTION = 6;
+    private static final int MAX_PHOTOS_PER_QUESTION = 20;
 
     private TextureView texturePreview;
     private TextView tvCameraHint;
